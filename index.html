@@ -1,6 +1,25 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="locked">
 <head>
+<script>
+  /* Midnight lock, decided before anything renders so the photos,
+     letter and wishes never flash on screen before 12. The page
+     starts locked (class above); this only unlocks it when it is
+     already 1 Jan 2027 in the viewer's local time, or when Arunav
+     opens his secret preview link (?preview=arunav) to test it.
+     The song is the one exception: it can be played from the lock
+     screen and keeps playing through the unlock. */
+  (function(){
+    try {
+      var preview = new URLSearchParams(window.location.search).get("preview") === "arunav";
+      if (preview) document.documentElement.classList.add("preview");
+      if (preview || Date.now() >= new Date(2027, 0, 1, 0, 0, 0).getTime()) {
+        document.documentElement.classList.remove("locked");
+        document.documentElement.classList.add("unlocked");
+      }
+    } catch (e) { /* stay locked; the countdown script will unlock at midnight */ }
+  })();
+</script>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light" />
@@ -40,6 +59,95 @@
   img{display:block;max-width:100%}
   .serif{font-family:"Cormorant Garamond",Georgia,serif}
   .hand{font-family:"Caveat",cursive}
+
+  /* ---------- midnight lock ---------- */
+  /* Before midnight only the lock screen exists for the reader:
+     every section, the nav, the footer and the floating player are
+     display:none (not just covered), so nothing can be scrolled to,
+     tapped, read or seen, and the page itself does not scroll.
+     The one exception is the song, playable from the lock screen;
+     it is the same audio element, so it plays straight through
+     the unlock without restarting. At 00:00 the locked class comes
+     off and the whole page is simply there. */
+  .lock-screen{display:none}
+  html.locked{overflow:hidden}
+  html.locked body{overflow:hidden;height:100svh}
+  html.locked nav,
+  html.locked .hero,
+  html.locked .marquee-wrap,
+  html.locked section,
+  html.locked footer,
+  html.locked .mini-player,
+  html.locked .lightbox{display:none !important}
+  html.locked .lock-screen{
+    position:relative;min-height:100svh;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;
+    padding:56px 22px calc(48px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    overflow:hidden;
+    background:
+      radial-gradient(ellipse 70% 45% at 50% -5%, #ffd9de 0%, transparent 65%),
+      radial-gradient(ellipse 55% 40% at 88% 105%, #ffc9d1 0%, transparent 60%),
+      linear-gradient(180deg,#fff 0%,var(--red-pale) 70%,#ffe9ec 100%);
+  }
+  .lock-inner{position:relative;z-index:2;max-width:640px}
+  .lock-badge{
+    width:84px;height:84px;margin:0 auto 22px;border-radius:50%;
+    background:#fff;border:1px solid var(--line);
+    box-shadow:0 18px 40px rgba(179,18,46,.18);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .lock-badge svg{width:42px;height:42px}
+  .lock-for{
+    font-size:.85rem;font-weight:600;letter-spacing:.34em;text-transform:uppercase;
+    color:var(--red);margin:0 0 10px;
+  }
+  .lock-title{
+    margin:0;font-family:"Caveat",cursive;font-weight:700;
+    font-size:clamp(3.2rem,12vw,6.2rem);line-height:.95;color:var(--red-deep);
+  }
+  .lock-year{
+    margin:4px 0 0;font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;
+    font-size:clamp(4.6rem,20vw,9.5rem);line-height:.9;letter-spacing:.04em;
+    color:transparent;-webkit-text-stroke:2.5px var(--red);
+  }
+  @supports not (-webkit-text-stroke:1px black){ .lock-year{color:var(--red)} }
+  .lock-line{
+    margin:24px auto 0;max-width:460px;font-size:1.08rem;line-height:1.65;color:var(--muted);
+  }
+  .lock-line strong{color:var(--red-deep);font-weight:600}
+  .lock-countdown{
+    display:inline-flex;align-items:center;gap:10px;margin-top:26px;
+    background:#fff;border:1px solid var(--line);border-radius:999px;
+    padding:12px 24px;font-size:1rem;color:var(--red-deep);
+    box-shadow:0 10px 30px rgba(179,18,46,.12);
+    font-variant-numeric:tabular-nums;
+  }
+  .lock-countdown b{font-family:"Cormorant Garamond",serif;font-size:1.45rem;letter-spacing:.05em}
+  .lock-song{
+    display:inline-flex;align-items:center;gap:14px;margin-top:30px;
+    background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:999px;
+    padding:9px 26px 9px 9px;box-shadow:0 18px 42px rgba(127,13,34,.20);
+    max-width:calc(100vw - 44px);
+  }
+  .lock-play{
+    width:56px;height:56px;flex:none;border-radius:50%;border:0;
+    background:var(--red);color:#fff;display:inline-flex;align-items:center;justify-content:center;
+    box-shadow:0 12px 28px rgba(179,18,46,.4);transition:transform .2s ease,background .2s ease;
+  }
+  .lock-play:hover{background:var(--red-deep);transform:scale(1.06)}
+  .lock-play svg{width:23px;height:23px;fill:#fff}
+  .lock-play .icon-pause{display:none}
+  .lock-play.playing .icon-play{display:none}
+  .lock-play.playing .icon-pause{display:block}
+  .lock-song-meta{min-width:0;text-align:left;line-height:1.25}
+  .lock-song-meta .lock-song-title{
+    display:block;font-family:"Cormorant Garamond",serif;font-weight:700;
+    font-size:1.3rem;color:var(--red-deep);white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis;
+  }
+  .lock-song-meta .lock-song-sub{
+    display:block;font-size:.78rem;font-weight:500;color:var(--muted);margin-top:2px;
+  }
 
   /* ---------- nav ---------- */
   nav{
@@ -462,11 +570,56 @@
     .marquee-track,.scroll-cue span,.vinyl.spinning,.mini-vinyl.spinning,.mini-eq i{animation:none}
     .celebration,.celebration.show{transition:none}
     .celebration.show .celebration-msg{animation:none}
-    .polaroid,.wish,.hero-cta,.play-btn,.mini-play{transition:none}
+    .polaroid,.wish,.hero-cta,.play-btn,.mini-play,.lock-play{transition:none}
   }
 </style>
 </head>
 <body>
+
+<!-- MIDNIGHT LOCK · shown only before 1 Jan 2027, 00:00 (viewer local
+     time). Everything below it is display:none while locked — photos,
+     letter, wishes and the cat photo cannot be scrolled to, tapped or
+     read. The song is the exception: this play button drives the same
+     audio element as the rest of the page, so it keeps playing through
+     the unlock. At midnight this screen disappears, the full page is
+     revealed and the hearts celebration fires, no refresh needed. -->
+<div class="lock-screen" id="lock-screen">
+  <div class="ring a" aria-hidden="true"></div>
+  <div class="ring b" aria-hidden="true"></div>
+  <div class="ring c" aria-hidden="true"></div>
+  <div class="lock-inner">
+    <div class="lock-badge" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#b3122e" stroke-width="1.8" stroke-linecap="round">
+        <path d="M7.5 11V8a4.5 4.5 0 0 1 9 0v3"/>
+        <rect x="5" y="11" width="14" height="9.5" rx="2" fill="#fdeef0"/>
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="#b3122e" stroke="none" transform="translate(8.4 12.1) scale(0.3)"/>
+      </svg>
+    </div>
+    <p class="lock-for">For Jaanvi, from Arunav</p>
+    <h1 class="lock-title">Happy New Year</h1>
+    <p class="lock-year" aria-label="2027">2027</p>
+    <p class="lock-line">Something special is waiting for you…
+      <strong>it unlocks at midnight.</strong></p>
+    <div>
+      <span class="lock-countdown" role="status">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="#b3122e" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        <span id="lock-countdown-text">Counting down to 2027…</span>
+      </span>
+    </div>
+    <div>
+      <span class="lock-song">
+        <button class="lock-play" id="lock-play-btn" type="button" aria-label="Play Until I Found You">
+          <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+        </button>
+        <span class="lock-song-meta">
+          <span class="lock-song-title">Until I Found You</span>
+          <span class="lock-song-sub" id="lock-song-sub">Tap play — our song will keep you company till midnight</span>
+        </span>
+      </span>
+    </div>
+  </div>
+</div>
 
 <nav aria-label="Sections">
   <a href="#us">Us</a>
@@ -765,18 +918,36 @@
     revealEls.forEach(function(el){ el.classList.add("in"); });
   }
 
-  /* countdown to 1 Jan 2027 (viewer's local time), with a one-time
-     midnight celebration: a full-screen hearts/confetti burst plus a
-     message, in a fixed pointer-events:none overlay so it is seen
-     wherever she has scrolled to and never blocks a tap or scroll.
-     It fires when the countdown reaches zero, or once on load if the
-     page is opened after midnight, then fades away on its own. The
-     song is left alone — browsers block autoplay, and if it is already
-     playing it simply keeps playing through the celebration. */
+  /* Countdown to 1 Jan 2027 (viewer's local time) and the midnight
+     lock. Before midnight the head script leaves the page locked:
+     only the lock screen (title, countdown, and the song player)
+     is shown, everything else is display:none and the page does
+     not scroll. The tick that reaches zero unlocks the page in
+     place — no refresh — and fires the one-time celebration: a
+     full-screen hearts/confetti burst plus a message, in a fixed
+     pointer-events:none overlay so it never blocks a tap or
+     scroll, fading away on its own. Opened after midnight, the
+     page starts unlocked and the celebration fires once on load.
+     The song is never touched here: no autoplay, and if she
+     started it on the lock screen it keeps playing straight
+     through the unlock, into the floating player and the scroll.
+     Arunav's ?preview=arunav link starts unlocked with no
+     celebration, so he can test the full page before midnight. */
   var cdText = document.getElementById("countdown-text");
+  var lockCdText = document.getElementById("lock-countdown-text");
   var celebration = document.getElementById("celebration");
+  var isPreview = document.documentElement.classList.contains("preview");
   var celebrated = false;
   var cdTimer = null;
+
+  function unlockPage(){
+    if (!document.documentElement.classList.contains("locked")) return;
+    document.documentElement.classList.remove("locked");
+    document.documentElement.classList.add("unlocked");
+    /* The hero petals canvas measured itself at 0 while hidden;
+       a resize lets it size up now that the hero is visible. */
+    try { window.dispatchEvent(new Event("resize")); } catch (e) {}
+  }
 
   function launchCelebrationBurst(){
     var canvas = document.getElementById("celebration-canvas");
@@ -869,7 +1040,8 @@
     if (celebrated) return;
     celebrated = true;
     if (cdTimer) { clearInterval(cdTimer); cdTimer = null; }
-    if (!celebration) return;
+    unlockPage();
+    if (isPreview || !celebration) return;
     celebration.classList.add("show");
     if (!reduced) launchCelebrationBurst();
     /* fades out on its own — no tap needed, nothing is trapped */
@@ -883,6 +1055,7 @@
     var diff = target - new Date();
     if (diff <= 0) {
       cdText.innerHTML = "<b>2027</b> is here — Happy New Year, Jaanvi!";
+      if (lockCdText) lockCdText.innerHTML = cdText.innerHTML;
       celebrate();
       return;
     }
@@ -890,7 +1063,9 @@
     var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600),
         m = Math.floor(s % 3600 / 60), sec = s % 60;
     function pad(n){ return (n < 10 ? "0" : "") + n; }
-    cdText.innerHTML = "<b>" + d + "d " + pad(h) + ":" + pad(m) + ":" + pad(sec) + "</b> until 2027";
+    var cdHtml = "<b>" + d + "d " + pad(h) + ":" + pad(m) + ":" + pad(sec) + "</b> until 2027";
+    cdText.innerHTML = cdHtml;
+    if (lockCdText) lockCdText.innerHTML = cdHtml;
   }
   tickCountdown();
   if (!celebrated) cdTimer = setInterval(tickCountdown, 1000);
@@ -2941,6 +3116,8 @@
   var audio = document.getElementById("song-audio");
   var playBtn = document.getElementById("play-btn");
   var miniBtn = document.getElementById("mini-play-btn");
+  var lockBtn = document.getElementById("lock-play-btn");
+  var lockSub = document.getElementById("lock-song-sub");
   var miniPlayer = document.getElementById("mini-player");
   var miniSub = document.getElementById("mini-sub");
   var vinyl = document.getElementById("vinyl");
@@ -2972,7 +3149,11 @@
   }
   var userPaused = false;
   function setPlayingUI(isPlaying){
-    [playBtn, miniBtn].forEach(function(btn){
+    /* Lock-screen, Song-section and floating buttons all drive the
+       one audio element, so their icons always agree — including
+       across the midnight unlock, which never touches playback. */
+    [playBtn, miniBtn, lockBtn].forEach(function(btn){
+      if (!btn) return;
       btn.classList.toggle("playing", isPlaying);
       btn.setAttribute("aria-label",
         (isPlaying ? "Pause" : "Play") + " Until I Found You");
@@ -2983,6 +3164,9 @@
     miniSub.textContent = isPlaying
       ? "Stephen Sanchez · playing"
       : "Tap play · Stephen Sanchez";
+    if (lockSub) lockSub.textContent = isPlaying
+      ? "Playing for you, Jaanvi — till midnight and beyond"
+      : "Tap play — our song will keep you company till midnight";
   }
   audio.addEventListener("loadedmetadata", function(){ timeTotal.textContent = fmt(audio.duration); });
   audio.addEventListener("timeupdate", function(){
@@ -3014,6 +3198,11 @@
       showError("Play was refused: " + err.name + " — " + err.message +
         " Try tapping the player bar in the Song section.");
       miniSub.textContent = "Tap play · Stephen Sanchez";
+      /* On the lock screen the Song section (and its error box) is
+         hidden, so surface the refusal where she can see it. */
+      if (lockSub && document.documentElement.classList.contains("locked")) {
+        lockSub.textContent = "Play was refused — check silent mode, then tap play again";
+      }
     });
   }
   function toggleSong(){
@@ -3027,6 +3216,7 @@
   }
   playBtn.addEventListener("click", toggleSong);
   miniBtn.addEventListener("click", toggleSong);
+  if (lockBtn) lockBtn.addEventListener("click", toggleSong);
   /* In-page links scroll explicitly instead of relying on the native
      anchor jump, which some phone webviews silently ignore (the tap
      then does nothing and the page looks stuck). "Start our story" is
