@@ -12,5 +12,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mv -f happy-new-year-2027.html index.html
           git add -A
-          git commit -m "Add midnight celebration"
+          git commit -m "Add midnight lock"
           git push
