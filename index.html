@@ -404,6 +404,43 @@
     .mini-meta .mini-title{font-size:1.05rem}
   }
 
+  /* ---------- midnight celebration ---------- */
+  /* Fixed full-screen overlay so the moment is seen wherever she has
+     scrolled to. pointer-events:none throughout: it never blocks a
+     tap or a scroll, and it fades away on its own — nothing to dismiss. */
+  .celebration{
+    position:fixed;inset:0;z-index:120;pointer-events:none;overflow:hidden;
+    display:flex;align-items:center;justify-content:center;padding:24px;
+    opacity:0;visibility:hidden;
+    transition:opacity .7s ease,visibility 0s linear .7s;
+    background:radial-gradient(ellipse 78% 58% at 50% 45%,
+      rgba(127,13,34,.32),rgba(127,13,34,.07) 65%,transparent 82%);
+  }
+  .celebration.show{opacity:1;visibility:visible;transition:opacity .45s ease}
+  #celebration-canvas{position:absolute;inset:0;width:100%;height:100%}
+  .celebration-msg{
+    position:relative;text-align:center;max-width:640px;
+    padding:36px 32px 30px;background:rgba(255,253,249,.95);
+    border:1px solid var(--line);border-radius:28px;
+    box-shadow:0 34px 80px rgba(61,17,24,.38);
+  }
+  .celebration.show .celebration-msg{animation:celebrate-pop .7s cubic-bezier(.2,1.4,.4,1) both}
+  @keyframes celebrate-pop{
+    0%{transform:scale(.68) rotate(-3deg);opacity:0}
+    100%{transform:scale(1) rotate(-1deg);opacity:1}
+  }
+  .celebration-msg .hearts{display:flex;justify-content:center;gap:8px;margin-bottom:10px}
+  .celebration-msg .hearts svg{width:22px;height:22px;fill:var(--red)}
+  .celebration-msg .hearts svg:nth-child(2){width:28px;height:28px;margin-top:-5px}
+  .celebration-msg .big{
+    margin:0;font-family:"Caveat",cursive;font-weight:700;
+    font-size:clamp(2.7rem,10vw,4.7rem);line-height:1.05;color:var(--red-deep);
+  }
+  .celebration-msg .small{
+    margin:12px 0 0;font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;
+    font-size:1.2rem;letter-spacing:.16em;text-transform:uppercase;color:var(--red);
+  }
+
   /* ---------- lightbox ---------- */
   .lightbox{
     position:fixed;inset:0;z-index:100;background:rgba(45,4,13,.92);
@@ -423,6 +460,8 @@
     html{scroll-behavior:auto}
     .reveal{opacity:1;transform:none;transition:none}
     .marquee-track,.scroll-cue span,.vinyl.spinning,.mini-vinyl.spinning,.mini-eq i{animation:none}
+    .celebration,.celebration.show{transition:none}
+    .celebration.show .celebration-msg{animation:none}
     .polaroid,.wish,.hero-cta,.play-btn,.mini-play{transition:none}
   }
 </style>
@@ -679,6 +718,22 @@
   </button>
 </div>
 
+<!-- Midnight celebration: shown once when the countdown reaches zero
+     (or on load if the page is opened after midnight), wherever she has
+     scrolled to. It never blocks taps or scroll and fades on its own. -->
+<div class="celebration" id="celebration" aria-hidden="true">
+  <canvas id="celebration-canvas"></canvas>
+  <div class="celebration-msg">
+    <div class="hearts" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+    </div>
+    <p class="big">Happy New Year 2027, Jaanvi!</p>
+    <p class="small">From Arunav, with love</p>
+  </div>
+</div>
+
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer">
   <button class="close" id="lightbox-close" type="button" aria-label="Close photo">×</button>
   <figure>
@@ -710,13 +765,125 @@
     revealEls.forEach(function(el){ el.classList.add("in"); });
   }
 
-  /* countdown to 1 Jan 2027 (viewer's local time) */
+  /* countdown to 1 Jan 2027 (viewer's local time), with a one-time
+     midnight celebration: a full-screen hearts/confetti burst plus a
+     message, in a fixed pointer-events:none overlay so it is seen
+     wherever she has scrolled to and never blocks a tap or scroll.
+     It fires when the countdown reaches zero, or once on load if the
+     page is opened after midnight, then fades away on its own. The
+     song is left alone — browsers block autoplay, and if it is already
+     playing it simply keeps playing through the celebration. */
   var cdText = document.getElementById("countdown-text");
+  var celebration = document.getElementById("celebration");
+  var celebrated = false;
+  var cdTimer = null;
+
+  function launchCelebrationBurst(){
+    var canvas = document.getElementById("celebration-canvas");
+    if (!canvas || !canvas.getContext) return;
+    var ctx = canvas.getContext("2d");
+    var W = canvas.width = window.innerWidth;
+    var H = canvas.height = window.innerHeight;
+    var colors = ["#b3122e", "#e85d75", "#ffb7c1", "#f2c14e", "#ffffff", "#7f0d22"];
+    var parts = [];
+    /* centre burst first, then fountains from both lower corners,
+       then a second centre burst — a few seconds of celebration */
+    var bursts = [
+      { at: 0,    x: 0.50, y: 0.42, n: 110, dir: null,           spread: Math.PI * 2 },
+      { at: 400,  x: 0.06, y: 0.96, n: 70,  dir: -Math.PI / 2.6, spread: 0.85 },
+      { at: 800,  x: 0.94, y: 0.96, n: 70,  dir: -Math.PI / 1.55, spread: 0.85 },
+      { at: 1500, x: 0.50, y: 0.30, n: 90,  dir: null,           spread: Math.PI * 2 },
+      { at: 2400, x: 0.20, y: 0.96, n: 55,  dir: -Math.PI / 2.3, spread: 0.8 },
+      { at: 2800, x: 0.80, y: 0.96, n: 55,  dir: -Math.PI / 1.75, spread: 0.8 }
+    ];
+    function fire(b){
+      for (var i = 0; i < b.n; i++) {
+        var angle = (b.dir === null)
+          ? Math.random() * Math.PI * 2
+          : b.dir + (Math.random() - 0.5) * b.spread;
+        var speed = 4 + Math.random() * 9;
+        var roll = Math.random();
+        parts.push({
+          x: b.x * W, y: b.y * H,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2,
+          size: 7 + Math.random() * 11,
+          rot: Math.random() * Math.PI * 2,
+          vr: (Math.random() - 0.5) * 0.22,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          shape: roll < 0.45 ? "heart" : (roll < 0.8 ? "confetti" : "circle"),
+          alpha: 0.75 + Math.random() * 0.25
+        });
+      }
+    }
+    function drawHeart(p){
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.scale(p.size / 12, p.size / 12);
+      ctx.beginPath();
+      ctx.moveTo(0, 5);
+      ctx.bezierCurveTo(-10, -4, -5.5, -13, 0, -6.5);
+      ctx.bezierCurveTo(5.5, -13, 10, -4, 0, 5);
+      ctx.fill(); ctx.restore();
+    }
+    var start = null;
+    var DURATION = 6800;
+    function frame(now){
+      if (start === null) start = now;
+      var elapsed = now - start;
+      bursts.forEach(function(b){
+        if (!b.fired && elapsed >= b.at) { b.fired = true; fire(b); }
+      });
+      ctx.clearRect(0, 0, W, H);
+      var fade = elapsed > DURATION - 1600
+        ? Math.max(0, 1 - (elapsed - (DURATION - 1600)) / 1600) : 1;
+      parts = parts.filter(function(p){ return p.y < H + 40; });
+      parts.forEach(function(p){
+        p.vy += 0.14;            /* gravity */
+        p.vx *= 0.992; p.vy *= 0.992;
+        p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+        ctx.globalAlpha = p.alpha * fade;
+        ctx.fillStyle = p.color;
+        if (p.shape === "heart") {
+          drawHeart(p);
+        } else if (p.shape === "confetti") {
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+          ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+          ctx.restore();
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size / 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+      ctx.globalAlpha = 1;
+      if (elapsed < DURATION) {
+        requestAnimationFrame(frame);
+      } else {
+        ctx.clearRect(0, 0, W, H);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function celebrate(){
+    if (celebrated) return;
+    celebrated = true;
+    if (cdTimer) { clearInterval(cdTimer); cdTimer = null; }
+    if (!celebration) return;
+    celebration.classList.add("show");
+    if (!reduced) launchCelebrationBurst();
+    /* fades out on its own — no tap needed, nothing is trapped */
+    setTimeout(function(){
+      celebration.classList.remove("show");
+    }, reduced ? 5200 : 6800);
+  }
+
   function tickCountdown(){
     var target = new Date(2027, 0, 1, 0, 0, 0);
     var diff = target - new Date();
     if (diff <= 0) {
       cdText.innerHTML = "<b>2027</b> is here — Happy New Year, Jaanvi!";
+      celebrate();
       return;
     }
     var s = Math.floor(diff / 1000);
@@ -726,7 +893,7 @@
     cdText.innerHTML = "<b>" + d + "d " + pad(h) + ":" + pad(m) + ":" + pad(sec) + "</b> until 2027";
   }
   tickCountdown();
-  setInterval(tickCountdown, 1000);
+  if (!celebrated) cdTimer = setInterval(tickCountdown, 1000);
 
   /* falling petals / hearts in hero */
   var canvas = document.getElementById("petals");
